@@ -110,8 +110,18 @@ export const referenceApi = {
     style: ReferenceStyle;
   }) {
     const response = await apiClient.post<
-      ApiSuccessResponse<{referenceId: string, formattedText?: string; footnote?: string }[]>
+      ApiSuccessResponse<
+        { referenceId: string; formattedText?: string; footnote?: string }[]
+      >
     >("/citations/format-style", data);
+    return unwrap(response.data);
+  },
+
+  async updateCitationStyle(projectId: string, style: ReferenceStyle) {
+    const response = await apiClient.put<ApiSuccessResponse<any>>(
+      `/citations/${projectId}/style`,
+      { style: style },
+    );
     return unwrap(response.data);
   },
 };

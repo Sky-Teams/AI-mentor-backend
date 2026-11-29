@@ -52,6 +52,7 @@ export const SectionEditorPage = () => {
   const [style, setNewStyle] = useState<ReferenceStyle>("APA");
   const caseReportEditorRef = useRef<HTMLDivElement | null>(null);
   const caseReportRangeRef = useRef<Range | null>(null);
+  const selectedTextRef = useRef("");
 
   // Load all data (project + current section + reviews)
   const loadData = async (options?: { preserveContent?: boolean }) => {
@@ -518,7 +519,7 @@ export const SectionEditorPage = () => {
     citation: { formattedText?: string; footnote?: string },
     reference: Reference,
   ) => {
-    if (!selection) return;
+    const selectedText = selectedTextRef.current ?? "";
 
     const alreadyUsed = projectReferences.some(
       (r) => getItemReferenceId(r) === reference.id,
@@ -542,19 +543,12 @@ export const SectionEditorPage = () => {
           },
         ];
 
-    const shown = getShownText();
-    const citationText =
-      style === "OSCOLA" || style === "CHICAGO_FULL_NOTE"
-        ? `{{cite:${reference.id}}}`
-        : citation.formattedText;
+    const citationMarker = `{{cite:${reference.id}}}`;
+    const newText = content.text.replace(
+      selectedText,
+      `${selectedText} ${citationMarker}`,
+    );
 
-    const newShown =
-      shown.slice(0, selection.end) +
-      " " +
-      citationText +
-      shown.slice(selection.end);
-
-    const newText = getRawText(newShown, updatedItems);
     // Insert citation text into the current section and store the reference
     const updatedContent: SectionContent = {
       ...content,
@@ -590,119 +584,21 @@ export const SectionEditorPage = () => {
     }
   };
 
-  const updateCitationStyle = async (style: ReferenceStyle) => {
-    const updatedSections = [];
-    for (const section of allSections) {
-      const sourceContent =
-        section.key === sectionKey ? content : section.content;
+  const handleStyleChange = async (newStyle: ReferenceStyle) => {
+    await projectsApi.updateSection(projectId, sectionKey, { content });
 
-      if (
-        !section.content.references?.items?.length ||
-        section.key === "REFERENCES"
-      ) {
-        updatedSections.push({
-          ...section,
-          content: {
-            ...sourceContent,
-            references: {
-              ...sourceContent.references,
-              style,
-              item: [],
-            },
-          },
-        });
-        continue;
-      }
-
-      const items = section.content.references.items.filter(
-        (
-          item,
-        ): item is Extract<
-          ReferenceItem,
-          { referenceId: string; formattedText?: string; footnote?: string }
-        > => "referenceId" in item,
-      );
-
-      let sectionReferences: {
-        reference: Reference;
-        referenceIndex: number;
-      }[] = [];
-
-      for (const item of items) {
-        const reference = projectReferences.find(
-          (reference) => reference.reference.id === item.referenceId,
-        );
-
-        if (!reference) continue;
-        const index =
-          projectReferences.findIndex(
-            (reference) => reference.reference.id === item.referenceId,
-          ) + 1;
-
-        sectionReferences.push({
-          reference: reference.reference,
-          referenceIndex: index,
-        });
-      }
-
-      if (!sectionReferences.length) {
-        updatedSections.push(section);
-        continue;
-      }
-
-      const formattedCitations = await referenceApi.formatInlineCitation({
-        references: sectionReferences,
-        style,
-      });
-
-      const updatedItems = items.map((item) => {
-        const formatted = formattedCitations.find(
-          (citation) => citation.referenceId === item.referenceId,
-        );
-
-        return {
-          ...item,
-          formattedText: formatted?.formattedText ?? item.formattedText,
-          footnote: formatted?.footnote ?? item.footnote,
-        };
-      });
-
-      const updatedContent: SectionContent = {
-        ...sourceContent,
-        references: {
-          ...sourceContent.references,
-          style,
-          items: updatedItems,
-        },
-      };
-
-      await projectsApi.updateSection(projectId, section.key, {
-        content: updatedContent,
-      });
-
-      updatedSections.push({ ...section, content: updatedContent });
-    }
+    const updatedSections = await referenceApi.updateCitationStyle(
+      projectId,
+      newStyle,
+    );
 
     setAllSections(updatedSections);
 
     const currentSection = updatedSections.find(
-      (section) => section.key === sectionKey,
+      (section: any) => section.key === sectionKey,
     );
+
     if (currentSection) setContent(currentSection.content);
-  };
-
-  const handleStyleChange = async (newStyle: ReferenceStyle) => {
-    const references = projectReferences.filter(
-      (ref): ref is CreateReferenceInput & { formattedText: string } =>
-        "reference" in ref && "type" in ref,
-    );
-
-    await saveReferences(
-      references.map(({ formattedText, ...item }) => item),
-      newStyle,
-    );
-
-    await updateCitationStyle(newStyle);
 
     setNewStyle(newStyle);
   };
@@ -977,9 +873,25 @@ export const SectionEditorPage = () => {
                         }));
                       }}
                       onSelect={(event) => {
-                        const { selectionStart: start, selectionEnd: end } =
-                          event.currentTarget;
-                        setSelection(start !== end ? { start, end } : null);
+                        const textarea = event.currentTarget;
+                        const { selectionStart, selectionEnd, value } =
+                          textarea;
+
+                        setSelection({
+                          start: selectionStart,
+                          end: selectionEnd,
+                        });
+
+                        if (selectionStart !== selectionEnd) {
+                          selectedTextRef.current = value.slice(
+                            selectionStart,
+                            selectionEnd,
+                          );
+                        } else {
+                          const beforeCursor = value.slice(0, selectionStart);
+                          const match = beforeCursor.trimEnd().match(/\S+$/);
+                          selectedTextRef.current = match?.[0] || "";
+                        }
                       }}
                       rows={10}
                       value={getShownText()}
