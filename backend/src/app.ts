@@ -172,6 +172,8 @@ export const createApp = (): express.Express => {
     amaCitationFormat,
     chicagoFullNoteCitationFormat,
     oscolaCitationFormat,
+    projectService,
+    referenceFormatterService,
   );
 
   const referenceService = new ReferenceSearchService(journalReferenceService);
