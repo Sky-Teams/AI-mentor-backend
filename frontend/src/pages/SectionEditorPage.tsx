@@ -585,6 +585,7 @@ export const SectionEditorPage = () => {
   };
 
   const handleStyleChange = async (newStyle: ReferenceStyle) => {
+    // Save the latest section content before updating the citation style.
     await projectsApi.updateSection(projectId, sectionKey, { content });
 
     const updatedSections = await referenceApi.updateCitationStyle(
