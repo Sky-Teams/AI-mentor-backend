@@ -9,6 +9,10 @@ import { ChicagoAuthorDateCitationFormatter } from "../infrastructure/formatters
 import { MLACitationFormatter } from "../infrastructure/formatters/mla.formatter";
 import { HarvardCitationFormatter } from "../infrastructure/formatters/harvard.formatter";
 import { OSCOLACitationFormatter } from "../infrastructure/formatters/OSCOLA.formatter";
+import { ReferenceStyle } from "src/modules/references/domain/reference";
+import { ProjectService } from "src/modules/projects/application/project.service";
+import { SectionContent } from "src/modules/projects/domain/project";
+import { ReferenceFormatterService } from "src/modules/references/application/reference.formatter.service";
 
 export class CitationFormatterService {
   constructor(
@@ -20,7 +24,133 @@ export class CitationFormatterService {
     private readonly amaCitationFormat: AMACitationFormatter,
     private chicagoFullNoteCitationFormat: ChicagoFullNoteCitationFormatter,
     private oscolaCitationFormat: OSCOLACitationFormatter,
+    private readonly projectService: ProjectService,
+    private readonly referenceFormatterService: ReferenceFormatterService,
   ) {}
+
+  public async updateCitationStyle(
+    projectId: string,
+    ownerId: string,
+    style: ReferenceStyle,
+  ) {
+    const project = await this.projectService.getProject(projectId, ownerId);
+
+    if (!project || !project.sections?.length) {
+      throw new AppError(
+        "Project was not found.",
+        StatusCodes.NOT_FOUND,
+        "PROJECT_NOT_FOUND",
+      );
+    }
+
+    const referenceSection = await this.projectService.getSection(
+      projectId,
+      ownerId,
+      "REFERENCES",
+    );
+
+    if (!referenceSection) {
+      throw new AppError(
+        "References section was not found.",
+        StatusCodes.NOT_FOUND,
+        "REFERENCES_NOT_FOUND",
+      );
+    }
+
+    const referenceItems =
+      referenceSection.content.references?.items.filter(
+        (item) => "reference" in item,
+      ) ?? [];
+
+    const referencesMap = new Map(
+      referenceItems
+        .filter((item) => "reference" in item)
+        .map((item, index) => [
+          item.reference.id.toString(),
+          {
+            reference: item.reference,
+            referenceIndex: index + 1,
+          },
+        ]),
+    );
+
+    const updatedSections = [];
+
+    for (const section of project.sections) {
+      const sourceContent = section.content;
+      let updatedItems;
+
+      if (section.key === "REFERENCES") {
+        updatedItems = await Promise.all(
+          referenceItems.map(async (ref) => {
+            const formatted = await this.referenceFormatterService.format(
+              ref.reference,
+              "JOURNAL",
+              style,
+            );
+            return {
+              ...ref,
+              formattedText: formatted ?? ref.formattedText,
+              style,
+            };
+          }),
+        );
+      } else {
+        const items = (sourceContent.references?.items ?? []).filter(
+          (item) => "referenceId" in item,
+        );
+
+        if (!items.length) {
+          continue;
+        }
+
+        updatedItems = await Promise.all(
+          items.map(async (item) => {
+            const reference = referencesMap.get(item.referenceId.toString());
+
+            if (!reference) {
+              return item;
+            }
+
+            const formatted = await this.generateCitation({
+              style,
+              reference: reference.reference,
+              referenceIndex: reference.referenceIndex,
+            });
+
+            return {
+              ...item,
+              formattedText: formatted.formattedText ?? item.formattedText,
+              footnote: formatted.footnote ?? item.footnote,
+            };
+          }),
+        );
+      }
+
+      const updatedContent: SectionContent = {
+        ...sourceContent,
+        references: {
+          ...sourceContent.references,
+          style,
+          items: updatedItems,
+        },
+      };
+
+      await this.projectService.updateSection({
+        projectId,
+        ownerId,
+        sectionKey: section.key,
+        content: updatedContent,
+      });
+
+      updatedSections.push({
+        ...section,
+        content: updatedContent,
+      });
+    }
+
+    return updatedSections;
+  }
 
   public async generateCitation(
     input: Citation,
