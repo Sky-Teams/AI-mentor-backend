@@ -173,52 +173,46 @@ async function main() {
     role: "USER",
   });
 
-  await prisma.creditWallet.upsert({
-    where: { userId: admin.id },
-    update: {
-      balance: 1000000,
-      lifetimeCreditsGranted: 1000000,
-      lifetimeCreditsConsumed: 0,
-    },
-    create: {
-      userId: admin.id,
-      balance: 1000000,
-      lifetimeCreditsGranted: 1000000,
-      lifetimeCreditsConsumed: 0,
-    },
-  });
+  const users = [admin, testUser];
 
-  await prisma.creditWallet.upsert({
-    where: { userId: testUser.id },
-    update: {
-      balance: 27500,
-      lifetimeCreditsGranted: 30000,
-      lifetimeCreditsConsumed: 2500,
-    },
-    create: {
-      userId: testUser.id,
-      balance: 27500,
-      lifetimeCreditsGranted: 30000,
-      lifetimeCreditsConsumed: 2500,
-    },
-  });
+  await Promise.all(
+    users.map(async (user) => {
+      await prisma.creditWallet.upsert({
+        where: { userId: user.id },
+        update: {
+          balance: 100000,
+          lifetimeCreditsGranted: 100000,
+          lifetimeCreditsConsumed: 0,
+        },
+        create: {
+          userId: user.id,
+          balance: 100000,
+          lifetimeCreditsGranted: 100000,
+          lifetimeCreditsConsumed: 0,
+        },
+      });
 
-  await prisma.userSubscription.deleteMany({
-    where: {
-      userId: testUser.id,
-    },
-  });
+      const existingSubscription = await prisma.userSubscription.findFirst({
+        where: {
+          userId: user.id,
+          status: "ACTIVE",
+        },
+      });
 
-  await prisma.userSubscription.create({
-    data: {
-      userId: testUser.id,
-      subscriptionPlanId: basicPlan.id,
-      status: "ACTIVE",
-      currentPeriodStart: new Date(),
-      currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
-      autoRenew: true,
-    },
-  });
+      if (!existingSubscription) {
+        await prisma.userSubscription.create({
+          data: {
+            userId: user.id,
+            subscriptionPlanId: freePlan.id,
+            status: "ACTIVE",
+            currentPeriodStart: new Date(),
+            currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 7),
+            autoRenew: false,
+          },
+        });
+      }
+    }),
+  );
 
   const guidelinePack = await prisma.guidelinePack.upsert({
     where: { name: "CARE-like Case Report Guidance" },
