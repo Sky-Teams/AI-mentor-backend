@@ -498,8 +498,21 @@ export const ELSEVIER_SCARE_JOURNAL: CreateJournalInput = {
       ],
     },
     {
-      title: "Clinical Images and Videos",
+      title: "Figures and Tables",
       sectionOrder: 19,
+      isOptional: true,
+      maxWords: 166,
+      sectionPrompt: "Include relevant figures and tables with clear captions.",
+      checklists: [
+        {
+          title: null,
+          items: ["Number figures and tables", "Include captions or legends"],
+        },
+      ],
+    },
+    {
+      title: "Clinical Images and Videos",
+      sectionOrder: 20,
       isOptional: true,
       maxWords: 166,
       sectionPrompt:
@@ -519,7 +532,7 @@ export const ELSEVIER_SCARE_JOURNAL: CreateJournalInput = {
     },
     {
       title: "References",
-      sectionOrder: 20,
+      sectionOrder: 21,
       isOptional: false,
       maxWords: 166,
       sectionPrompt:
