@@ -11,6 +11,7 @@ type SectionFormProps = {
   section: SectionDraft;
   sectionIndex: number;
   sectionCount: number;
+  showEmptyHint?: boolean;
   onAddChecklist: () => void;
   onAddItem: (checklist: ChecklistDraft) => void;
   onRemove: () => void;
@@ -26,6 +27,7 @@ export const SectionForm = ({
   section,
   sectionIndex,
   sectionCount,
+  showEmptyHint,
   onAddChecklist,
   onAddItem,
   onRemove,
@@ -114,7 +116,7 @@ export const SectionForm = ({
               onChange={(event) =>
                 onUpdate({ ...section, title: event.target.value })
               }
-              placeholder="Morning Reflection"
+              placeholder="Enter a section title"
               required
               value={section.title}
             />

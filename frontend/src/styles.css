@@ -988,8 +988,7 @@ ul.reference-list {
   justify-content: flex-end;
 }
 
-.journal-ai-modal,
-.journal-section-selection-modal:modal {
+.journal-ai-modal {
   width: 100%;
   max-width: 720px;
   max-height: 85vh;
@@ -1000,26 +999,6 @@ ul.reference-list {
   overflow-y: auto;
   display: grid;
   gap: 0.9rem;
-}
-
-.journal-section-selection-modal:modal {
-  width: calc(100% - 2rem);
-  max-width: 480px;
-  color: var(--text);
-  border: 1px solid var(--line);
-}
-
-.journal-section-selection-modal::backdrop {
-  background: rgb(0 0 0 / 45%);
-}
-
-.journal-section-selection-modal h2,
-.journal-section-selection-modal p {
-  margin: 0;
-}
-
-.journal-section-selection-modal .journal-check-field {
-  padding-top: 0;
 }
 
 .journal-ai-modal-title {

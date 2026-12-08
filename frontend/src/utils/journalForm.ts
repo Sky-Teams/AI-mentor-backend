@@ -206,6 +206,26 @@ export const mapJournalToFormState = (journal: any): JournalFormState => ({
   })) ?? [createSection()],
 });
 
+// Turns an API section into editable form fields.
+export const mapJournalSectionToDraft = (
+  section: Omit<CreateJournalInput["sections"][number], "sectionOrder">,
+): SectionDraft => ({
+  id: makeTempId(),
+  title: section.title || "",
+  sectionPrompt: section.sectionPrompt || "",
+  isOptional: section.isOptional ?? false,
+  maxWords: String(section.maxWords ?? ""),
+  checklists: (section.checklists || []).map((checklist) => ({
+    id: makeTempId(),
+    title: checklist.title || "",
+    items: (checklist.items || []).map((text) => ({
+      id: makeTempId(),
+      text,
+    })),
+  })),
+  subsections: (section.subsections || []).map(mapJournalSectionToDraft),
+});
+
 export const mapCreateJournalInputToFormState = (
   journal: CreateJournalInput,
 ): JournalFormState => ({
@@ -215,37 +235,7 @@ export const mapCreateJournalInputToFormState = (
   guidelinePack: journal.guidelinePack || "",
   specialtyId: journal.specialtyId || "",
   sections: journal.sections?.length
-    ? journal.sections.map((section) => ({
-        id: createSection().id,
-        title: section.title || "",
-        sectionPrompt: section.sectionPrompt || "",
-        isOptional: section.isOptional ?? false,
-        maxWords: String(section.maxWords ?? ""),
-        checklists: (section.checklists || []).map((checklist) => ({
-          id: createChecklist().id,
-          title: checklist.title || "",
-          items: (checklist.items || []).map((item) => ({
-            id: createItem().id,
-            text: item,
-          })),
-        })),
-        subsections: (section.subsections || []).map((subsection) => ({
-          id: createSection().id,
-          title: subsection.title || "",
-          sectionPrompt: subsection.sectionPrompt || "",
-          isOptional: subsection.isOptional ?? false,
-          maxWords: String(subsection.maxWords ?? ""),
-          checklists: (subsection.checklists || []).map((checklist) => ({
-            id: createChecklist().id,
-            title: checklist.title || "",
-            items: (checklist.items || []).map((item) => ({
-              id: createItem().id,
-              text: item,
-            })),
-          })),
-          subsections: [],
-        })),
-      }))
+    ? journal.sections.map(mapJournalSectionToDraft)
     : [createSection()],
 });
 
