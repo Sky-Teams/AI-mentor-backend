@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { BasicInfoForm } from "../components/journal/BasicInfoForm";
 import { SectionForm } from "../components/journal/SectionForm";
+import { SectionSelectionModal } from "../components/journal/SectionSelectionModal";
 import { useJournalForm } from "../hooks/useJournalForm";
 import { journalsApi, type JournalSearchResult } from "../services/api/journal";
 
+// Shows the form for creating a journal.
 export const JournalPage = () => {
   const journalForm = useJournalForm();
+  const [isSectionSelectionOpen, setIsSectionSelectionOpen] = useState(false);
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
   const [journalNameInput, setJournalNameInput] = useState("");
   const [journalMatches, setJournalMatches] = useState<JournalSearchResult[]>(
@@ -17,10 +20,12 @@ export const JournalPage = () => {
     null,
   );
 
+  // Closes the journal search.
   const handleCloseSearchModal = () => {
     setIsGenerateModalOpen(false);
   };
 
+  // Loads data from a search result into the draft.
   const handleUseJournal = async (journal: JournalSearchResult) => {
     setLoadingJournalId(journal.id);
     setJournalSearchError(null);
@@ -97,6 +102,7 @@ export const JournalPage = () => {
     };
   }, [isGenerateModalOpen, journalNameInput]);
 
+  // Adds a blank section and scrolls to it.
   const handleAddSection = () => {
     journalForm.addSection();
     setTimeout(() => {
@@ -240,6 +246,17 @@ export const JournalPage = () => {
         <p className="error-text">{journalForm.error}</p>
       ) : null}
 
+      {isSectionSelectionOpen && (
+        <SectionSelectionModal
+          onCancel={() => setIsSectionSelectionOpen(false)}
+          onConfirm={(presets) => {
+            journalForm.addPresetSections(presets);
+            setIsSectionSelectionOpen(false);
+          }}
+          sections={journalForm.form.sections}
+        />
+      )}
+
       <BasicInfoForm
         form={journalForm.form}
         isLoadingSpecialties={journalForm.isLoadingSpecialties}
@@ -257,13 +274,23 @@ export const JournalPage = () => {
               {journalForm.totalItemCount} items
             </p>
           </div>
-          <button
-            className="secondary-button"
-            onClick={handleAddSection}
-            type="button"
-          >
-            + Add Section
-          </button>
+          <div className="button-row">
+            <button
+              className="secondary-button"
+              disabled={journalForm.isSubmitting}
+              onClick={() => setIsSectionSelectionOpen(true)}
+              type="button"
+            >
+              Add preset sections
+            </button>
+            <button
+              className="secondary-button"
+              onClick={handleAddSection}
+              type="button"
+            >
+              + Add Section
+            </button>
+          </div>
         </div>
 
         <div className="journal-section-list">
