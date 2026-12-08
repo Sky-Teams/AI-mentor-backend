@@ -16,7 +16,8 @@ import {
   type JournalFormState,
   type SectionDraft,
 } from "../utils/journalForm";
-import type { CreateJournalInput } from "../types/api";
+import type { CreateJournalInput, JournalSectionPreset } from "../types/api";
+import { appendJournalSectionPresets } from "../utils/journalSectionPresets";
 
 export const useJournalForm = () => {
   const [form, setForm] = useState<JournalFormState>(createEmptyJournalForm);
@@ -79,6 +80,14 @@ export const useJournalForm = () => {
     setForm((current) => ({
       ...current,
       sections: [...current.sections, createSection()],
+    }));
+  };
+
+  // Adds the chosen preset sections to the draft.
+  const addPresetSections = (presets: JournalSectionPreset[]) => {
+    setForm((current) => ({
+      ...current,
+      sections: appendJournalSectionPresets(current.sections, presets),
     }));
   };
 
@@ -186,6 +195,7 @@ export const useJournalForm = () => {
   return {
     addChecklist,
     addItem,
+    addPresetSections,
     addSection,
     error,
     form,
