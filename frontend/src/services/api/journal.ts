@@ -3,6 +3,7 @@ import type {
   ApiSuccessResponse,
   CreateJournalInput,
   Journal,
+  JournalSectionPreset,
   Specialty,
 } from "../../types/api";
 
@@ -15,6 +16,14 @@ export interface JournalSearchResult {
 }
 
 export const journalsApi = {
+  // Loads the section presets available when creating a journal.
+  async listSectionPresets() {
+    const response = await apiClient.get<
+      ApiSuccessResponse<JournalSectionPreset[]>
+    >("/admin/journals/section-presets");
+    return unwrap(response.data);
+  },
+
   async list() {
     const response =
       await apiClient.get<ApiSuccessResponse<Journal[]>>("/journals");

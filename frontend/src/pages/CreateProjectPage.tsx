@@ -165,6 +165,7 @@ export const CreateProjectPage = () => {
         <Field label="Target Journal">
           <select
             name="targetJournal"
+            defaultValue=""
             required
             disabled={
               !selectedSpecialty ||

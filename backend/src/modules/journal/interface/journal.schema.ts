@@ -13,7 +13,7 @@ export const createJournalSchema = z.object({
   sections: z
     .array(
       z.object({
-        title: z.string().min(1).max(180),
+        title: z.string().trim().min(1).max(180),
         sectionOrder: z.number().int().min(1),
         isOptional: z.boolean().optional(),
         maxWords: z.number().min(1),
@@ -27,7 +27,7 @@ export const createJournalSchema = z.object({
         subsections: z
           .array(
             z.object({
-              title: z.string().min(1).max(180),
+              title: z.string().trim().min(1).max(180),
               sectionOrder: z.number().int().min(1),
               isOptional: z.boolean().optional(),
               maxWords: z.number().min(1),
@@ -50,6 +50,34 @@ export const createJournalSchema = z.object({
       }),
     )
     .min(1),
+}).superRefine(({ sections }, context) => {
+  // Reject duplicate sections and subsections.
+  const titles = new Set<string>();
+
+  const checkTitle = (title: string, path: (string | number)[]) => {
+    const key = title.toUpperCase();
+    if (titles.has(key)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path,
+        message: `Section title "${title}" is already used in this journal.`,
+      });
+    }
+    titles.add(key);
+  };
+
+  sections.forEach((section, index) => {
+    checkTitle(section.title, ["sections", index, "title"]);
+    section.subsections?.forEach((subsection, subsectionIndex) => {
+      checkTitle(subsection.title, [
+        "sections",
+        index,
+        "subsections",
+        subsectionIndex,
+        "title",
+      ]);
+    });
+  });
 });
 
 export const specialtyIdQuerySchema = z.object({

@@ -352,6 +352,10 @@ export interface CreateJournalInput {
   }>;
 }
 
+export type JournalSectionPreset = Required<
+  Omit<CreateJournalInput["sections"][number], "sectionOrder" | "subsections">
+>;
+
 export interface Journal extends CreateJournalInput {
   id: string;
   guidelinePackId: string;
