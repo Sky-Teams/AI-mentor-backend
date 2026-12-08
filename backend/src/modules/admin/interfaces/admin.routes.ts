@@ -77,6 +77,11 @@ export const createAdminRouter = (
     ),
   );
 
+  router.get(
+    "/journals/section-presets",
+    (req, res) => controller.listJournalSectionPresets(req, res),
+  );
+
   router.post(
     "/journals",
     validate(createJournalSchema),
