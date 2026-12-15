@@ -78,7 +78,7 @@ export class CitationFormatterService {
 
     for (const section of project.sections) {
       const sourceContent = section.content;
-      let updatedItems;
+      let updatedItems = sourceContent.references?.items ?? [];
 
       if (section.key === "REFERENCES") {
         updatedItems = await Promise.all(
@@ -88,6 +88,7 @@ export class CitationFormatterService {
               "JOURNAL",
               style,
             );
+
             return {
               ...ref,
               formattedText: formatted ?? ref.formattedText,
@@ -96,35 +97,35 @@ export class CitationFormatterService {
           }),
         );
       } else {
-        const items = (sourceContent.references?.items ?? []).filter(
-          (item) => "referenceId" in item,
-        );
+        const items = updatedItems.filter((item) => "referenceId" in item);
 
-        if (!items.length) {
-          continue;
+        if (items.length) {
+          updatedItems = await Promise.all(
+            updatedItems.map(async (item) => {
+              if (!("referenceId" in item)) {
+                return item;
+              }
+
+              const reference = referencesMap.get(item.referenceId.toString());
+
+              if (!reference) {
+                return item;
+              }
+
+              const formatted = await this.generateCitation({
+                style,
+                reference: reference.reference,
+                referenceIndex: reference.referenceIndex,
+              });
+
+              return {
+                ...item,
+                formattedText: formatted.formattedText ?? item.formattedText,
+                footnote: formatted.footnote ?? item.footnote,
+              };
+            }),
+          );
         }
-
-        updatedItems = await Promise.all(
-          items.map(async (item) => {
-            const reference = referencesMap.get(item.referenceId.toString());
-
-            if (!reference) {
-              return item;
-            }
-
-            const formatted = await this.generateCitation({
-              style,
-              reference: reference.reference,
-              referenceIndex: reference.referenceIndex,
-            });
-
-            return {
-              ...item,
-              formattedText: formatted.formattedText ?? item.formattedText,
-              footnote: formatted.footnote ?? item.footnote,
-            };
-          }),
-        );
       }
 
       const updatedContent: SectionContent = {

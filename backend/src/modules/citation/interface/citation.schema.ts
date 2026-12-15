@@ -23,3 +23,7 @@ export const citationSchema = z.object({
     }),
   ),
 });
+
+export const styleSchema = z.object({
+  style: z.enum(ReferenceStyles),
+});
