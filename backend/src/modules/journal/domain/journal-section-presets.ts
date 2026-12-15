@@ -2,6 +2,7 @@ import type { JournalSectionDefinition } from "./journal.repository.js";
 
 export const journalSectionPresets = [
   {
+    key: "FIGURES AND TABLES",
     title: "FIGURES AND TABLES",
     isOptional: true,
     maxWords: 166,
@@ -14,25 +15,25 @@ export const journalSectionPresets = [
     ],
   },
   {
-    title: "CLINICAL IMAGES AND VIDEOS",
+    key: "CASE REPORTS",
+    title: "CASE REPORTS",
     isOptional: true,
     maxWords: 166,
     sectionPrompt:
-      "Include relevant clinical images or videos with clear captions, annotations, and explanations to support the case findings.",
+      "Describe the clinical case, including the patient history, findings, treatment, and outcome. Reference relevant figures to support the case description.",
     checklists: [
       {
         title: null,
         items: [
-          "Include relevant media",
-          "Ensure proper annotation",
-          "Add captions",
-          "Highlight key points",
-          "Add video link if available",
+          "Summarize the patient history and clinical findings",
+          "Describe the treatment and outcome",
+          "Reference relevant figures in the text",
         ],
       },
     ],
   },
   {
+    key: "REFERENCES",
     title: "REFERENCES",
     isOptional: false,
     maxWords: 166,

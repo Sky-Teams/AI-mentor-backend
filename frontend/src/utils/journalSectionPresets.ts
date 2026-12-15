@@ -1,9 +1,10 @@
 import type { JournalSectionPreset } from "../types/api";
 import { mapJournalSectionToDraft, type SectionDraft } from "./journalForm";
 
-// Compares titles the same way journal creation validates them.
-const sectionTitleKey = ({ title }: { title: string }) =>
-  title.trim().toUpperCase();
+const sectionTitleKey = ({ key, title }: Pick<SectionDraft, "key" | "title">) => {
+  const identifier = key ?? title.trim().toUpperCase();
+  return identifier === "CASE REPORT" ? "CASE REPORTS" : identifier;
+};
 
 // Adds sections whose titles are still available, including subsection titles.
 const appendMissingSections = (

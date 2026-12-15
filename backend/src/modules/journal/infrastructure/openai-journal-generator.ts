@@ -5,6 +5,7 @@ import { StatusCodes } from "http-status-codes";
 import { env } from "src/shared/config/env";
 import { AppError } from "src/shared/errors/app-error";
 import { CreateJournalInput } from "src/modules/journal/domain/journal.repository.js";
+import { journalSectionPresets } from "../domain/journal-section-presets.js";
 import { type AiTarget, getAiClient } from "src/shared/ai/ai-client.js";
 import { RateLimitError } from "openai";
 
@@ -225,6 +226,9 @@ export class OpenAiJournalGenerator {
       specialtyId: "",
       sections: parsed.sections.map((section, index) => ({
         ...section,
+        key: journalSectionPresets.find(
+          (preset) => preset.key === section.title.trim().toUpperCase(),
+        )?.key,
         sectionOrder: section.sectionOrder ?? index + 1,
         isOptional: section.isOptional ?? false,
         maxWords: section.maxWords,

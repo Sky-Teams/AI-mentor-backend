@@ -498,6 +498,7 @@ export const ELSEVIER_SCARE_JOURNAL: CreateJournalInput = {
       ],
     },
     {
+      key: "FIGURES AND TABLES",
       title: "Figures and Tables",
       sectionOrder: 19,
       isOptional: true,
@@ -544,6 +545,25 @@ export const ELSEVIER_SCARE_JOURNAL: CreateJournalInput = {
             "Include all cited studies",
             "Use consistent citation style (Vancouver/MLA/APA)",
             "Avoid uncited references",
+          ],
+        },
+      ],
+    },
+    {
+      key: "CASE REPORTS",
+      title: "CASE REPORTS",
+      sectionOrder: 22,
+      isOptional: true,
+      maxWords: 166,
+      sectionPrompt:
+        "Describe the clinical case, including the patient history, findings, treatment, and outcome. Reference relevant figures to support the case description.",
+      checklists: [
+        {
+          title: null,
+          items: [
+            "Summarize the patient history and clinical findings",
+            "Describe the treatment and outcome",
+            "Reference relevant figures in the text",
           ],
         },
       ],

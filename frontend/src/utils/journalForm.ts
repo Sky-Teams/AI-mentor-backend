@@ -14,6 +14,7 @@ export type ChecklistDraft = {
 
 export type SectionDraft = {
   id: string;
+  key?: string;
   title: string;
   sectionPrompt: string;
   isOptional: boolean;
@@ -85,6 +86,7 @@ export const buildJournalPayload = (
   guidelinePack: form.guidelinePack.trim(),
   specialtyId: form.specialtyId,
   sections: form.sections.map((section, sectionIndex) => ({
+    key: section.key,
     title: section.title.trim(),
     sectionPrompt: section.sectionPrompt.trim(),
     sectionOrder: sectionIndex + 1,
@@ -211,6 +213,7 @@ export const mapJournalSectionToDraft = (
   section: Omit<CreateJournalInput["sections"][number], "sectionOrder">,
 ): SectionDraft => ({
   id: makeTempId(),
+  key: section.key,
   title: section.title || "",
   sectionPrompt: section.sectionPrompt || "",
   isOptional: section.isOptional ?? false,

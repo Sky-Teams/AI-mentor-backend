@@ -329,6 +329,7 @@ export interface CreateJournalInput {
   guidelinePack: string;
   specialtyId: string;
   sections: Array<{
+    key?: string;
     title: string;
     sectionOrder: number;
     isOptional?: boolean;

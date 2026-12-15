@@ -13,6 +13,9 @@ export const createJournalSchema = z.object({
   sections: z
     .array(
       z.object({
+        key: z
+          .enum(["CASE REPORTS", "FIGURES AND TABLES", "REFERENCES"])
+          .optional(),
         title: z.string().trim().min(1).max(180),
         sectionOrder: z.number().int().min(1),
         isOptional: z.boolean().optional(),
@@ -51,25 +54,38 @@ export const createJournalSchema = z.object({
     )
     .min(1),
 }).superRefine(({ sections }, context) => {
-  // Reject duplicate sections and subsections.
   const titles = new Set<string>();
+  const keys = new Set<string>();
 
-  const checkTitle = (title: string, path: (string | number)[]) => {
-    const key = title.toUpperCase();
-    if (titles.has(key)) {
+  const checkSection = (
+    section: { title: string; key?: string },
+    path: (string | number)[],
+  ) => {
+    const { title } = section;
+    const titleKey = title.toUpperCase();
+    const key = section.key ?? titleKey;
+    let duplicate: string | undefined;
+    if (titles.has(titleKey)) {
+      duplicate = `title "${title}"`;
+    } else if (keys.has(key)) {
+      duplicate = `identifier "${key}"`;
+    }
+
+    if (duplicate) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path,
-        message: `Section title "${title}" is already used in this journal.`,
+        message: `Section ${duplicate} is already used in this journal.`,
       });
     }
-    titles.add(key);
+    titles.add(titleKey);
+    keys.add(key);
   };
 
   sections.forEach((section, index) => {
-    checkTitle(section.title, ["sections", index, "title"]);
+    checkSection(section, ["sections", index, "title"]);
     section.subsections?.forEach((subsection, subsectionIndex) => {
-      checkTitle(subsection.title, [
+      checkSection(subsection, [
         "sections",
         index,
         "subsections",
