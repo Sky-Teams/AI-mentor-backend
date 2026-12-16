@@ -4,7 +4,7 @@ export const journalSectionPresets = [
   {
     key: "FIGURES AND TABLES",
     title: "FIGURES AND TABLES",
-    isOptional: true,
+    isOptional: false,
     maxWords: 166,
     sectionPrompt: "Include relevant figures and tables with clear captions.",
     checklists: [
@@ -17,7 +17,7 @@ export const journalSectionPresets = [
   {
     key: "CASE REPORTS",
     title: "CASE REPORTS",
-    isOptional: true,
+    isOptional: false,
     maxWords: 166,
     sectionPrompt:
       "Describe the clinical case, including the patient history, findings, treatment, and outcome. Reference relevant figures to support the case description.",
