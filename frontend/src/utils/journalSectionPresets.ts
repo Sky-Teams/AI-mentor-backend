@@ -6,6 +6,15 @@ const sectionTitleKey = ({ key, title }: Pick<SectionDraft, "key" | "title">) =>
   return identifier === "CASE REPORT" ? "CASE REPORTS" : identifier;
 };
 
+export const getJournalSectionPurpose = (section: SectionDraft) => {
+  switch (sectionTitleKey(section)) {
+    case "CASE REPORTS":
+      return "Reference images in text";
+    case "FIGURES AND TABLES":
+      return "Upload images";
+  }
+};
+
 // Adds sections whose titles are still available, including subsection titles.
 const appendMissingSections = (
   sections: SectionDraft[],

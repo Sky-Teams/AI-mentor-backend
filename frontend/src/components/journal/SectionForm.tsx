@@ -11,6 +11,7 @@ type SectionFormProps = {
   section: SectionDraft;
   sectionIndex: number;
   sectionCount: number;
+  sectionPurpose?: string;
   showEmptyHint?: boolean;
   onAddChecklist: () => void;
   onAddItem: (checklist: ChecklistDraft) => void;
@@ -27,6 +28,7 @@ export const SectionForm = ({
   section,
   sectionIndex,
   sectionCount,
+  sectionPurpose,
   showEmptyHint,
   onAddChecklist,
   onAddItem,
@@ -98,7 +100,14 @@ export const SectionForm = ({
     <div className="journal-section">
       <div className="journal-section-card">
         <div className="card-header">
-          <h4>Section {sectionIndex + 1}</h4>
+          <div className="journal-section-heading">
+            <h4>Section {sectionIndex + 1}</h4>
+            {sectionPurpose && (
+              <span className="journal-section-purpose">
+                {sectionPurpose}
+              </span>
+            )}
+          </div>
           <button
             className="journal-text-button"
             disabled={sectionCount === 1}

@@ -867,6 +867,20 @@ ul.reference-list {
   border-radius: 10px;
 }
 
+.journal-preset-note {
+  display: grid;
+  gap: 0.5rem;
+  border-left: 4px solid var(--accent-soft);
+  border-radius: 8px;
+  padding: 1rem;
+  background: var(--surface);
+}
+
+.journal-preset-note h4,
+.journal-preset-note p {
+  margin: 0;
+}
+
 .journal-section-list,
 .journal-checklist-list,
 .journal-item-list {
@@ -881,6 +895,22 @@ ul.reference-list {
   border-radius: 10px;
   padding: 1rem;
   background: #fbfaf8;
+}
+
+.journal-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.journal-section-purpose {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .journal-checklist {

@@ -3,6 +3,7 @@ import { BasicInfoForm } from "../components/journal/BasicInfoForm";
 import { SectionForm } from "../components/journal/SectionForm";
 import { useJournalForm } from "../hooks/useJournalForm";
 import { journalsApi, type JournalSearchResult } from "../services/api/journal";
+import { getJournalSectionPurpose } from "../utils/journalSectionPresets";
 
 // Shows the form for creating a journal.
 export const JournalPage = () => {
@@ -272,6 +273,24 @@ export const JournalPage = () => {
           </button>
         </div>
 
+        <aside
+          aria-labelledby="journal-preset-guidance"
+          className="journal-preset-note"
+        >
+          <h4 id="journal-preset-guidance">Preset section guidance</h4>
+          <p>
+            Keep <strong>Case Reports</strong> and{" "}
+            <strong>Figures and Tables</strong> together when your template uses
+            case images. Authors upload images in Figures and Tables and refer
+            to them in the Case Reports text. Removing either section breaks
+            that workflow.
+          </p>
+          <p>
+            Keep <strong>References</strong> when authors need a place to list
+            the sources cited in the manuscript.
+          </p>
+        </aside>
+
         {isLoadingPresets && (
           <p className="muted-text" role="status">
             Loading default sections...
@@ -302,6 +321,7 @@ export const JournalPage = () => {
               section={section}
               sectionCount={journalForm.form.sections.length}
               sectionIndex={sectionIndex}
+              sectionPurpose={getJournalSectionPurpose(section)}
               showEmptyHint={sectionIndex === 0 && !section.title.trim()}
             />
           ))}
