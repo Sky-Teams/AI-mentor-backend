@@ -12,6 +12,8 @@ export const getJournalSectionPurpose = (section: SectionDraft) => {
       return "Reference images in text";
     case "FIGURES AND TABLES":
       return "Upload images";
+    default:
+      return undefined;
   }
 };
 

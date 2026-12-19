@@ -19,7 +19,7 @@ export const createJournalSchema = z.object({
         title: z.string().trim().min(1).max(180),
         sectionOrder: z.number().int().min(1),
         isOptional: z.boolean().optional(),
-        maxWords: z.number().min(1),
+        maxWords: z.number().int().min(1),
         sectionPrompt: z.string().min(1).optional(),
         checklists: z.array(
           z.object({
@@ -33,7 +33,7 @@ export const createJournalSchema = z.object({
               title: z.string().trim().min(1).max(180),
               sectionOrder: z.number().int().min(1),
               isOptional: z.boolean().optional(),
-              maxWords: z.number().min(1),
+              maxWords: z.number().int().min(1),
               sectionPrompt: z.string().min(1).max(1000).optional(),
               checklists: z
                 .array(
@@ -62,8 +62,8 @@ export const createJournalSchema = z.object({
     path: (string | number)[],
   ) => {
     const { title } = section;
-    const titleKey = title.toUpperCase();
-    const key = section.key ?? titleKey;
+    const titleKey = title.toUpperCase().trim();
+    const key = section.key?.trim() ?? titleKey;
     let duplicate: string | undefined;
     if (titles.has(titleKey)) {
       duplicate = `title "${title}"`;
@@ -113,7 +113,7 @@ export const updateJournalSchema = z.object({
         title: z.string().min(1).max(180).optional(),
         sectionOrder: z.number().int().min(1).optional(),
         isOptional: z.boolean().optional().optional(),
-        maxWords: z.number().min(1).optional(),
+        maxWords: z.number().int().min(1).optional(),
         sectionPrompt: z.string().min(1).max(1000).optional(),
         checklists: z
           .array(
@@ -131,7 +131,7 @@ export const updateJournalSchema = z.object({
               title: z.string().min(1).max(180).optional(),
               sectionOrder: z.number().int().min(1).optional(),
               isOptional: z.boolean().optional(),
-              maxWords: z.number().min(1).optional(),
+              maxWords: z.number().int().min(1).optional(),
               sectionPrompt: z.string().min(1).max(1000).optional(),
               checklists: z
                 .array(

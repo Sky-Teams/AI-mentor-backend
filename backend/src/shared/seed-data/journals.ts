@@ -551,7 +551,7 @@ export const ELSEVIER_SCARE_JOURNAL: CreateJournalInput = {
     },
     {
       key: "CASE REPORTS",
-      title: "CASE REPORTS",
+      title: "Case Reports",
       sectionOrder: 22,
       isOptional: true,
       maxWords: 166,

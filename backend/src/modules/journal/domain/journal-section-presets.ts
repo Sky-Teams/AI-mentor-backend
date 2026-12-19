@@ -3,8 +3,8 @@ import type { JournalSectionDefinition } from "./journal.repository.js";
 export const journalSectionPresets = [
   {
     key: "FIGURES AND TABLES",
-    title: "FIGURES AND TABLES",
-    isOptional: false,
+    title: "Figures and Tables",
+    isOptional: true,
     maxWords: 166,
     sectionPrompt: "Include relevant figures and tables with clear captions.",
     checklists: [
@@ -16,8 +16,8 @@ export const journalSectionPresets = [
   },
   {
     key: "CASE REPORTS",
-    title: "CASE REPORTS",
-    isOptional: false,
+    title: "Case Reports",
+    isOptional: true,
     maxWords: 166,
     sectionPrompt:
       "Describe the clinical case, including the patient history, findings, treatment, and outcome. Reference relevant figures to support the case description.",
@@ -34,7 +34,7 @@ export const journalSectionPresets = [
   },
   {
     key: "REFERENCES",
-    title: "REFERENCES",
+    title: "References",
     isOptional: false,
     maxWords: 166,
     sectionPrompt:
