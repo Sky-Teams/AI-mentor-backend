@@ -58,7 +58,6 @@ export const SectionEditorPage = () => {
   const caseReportEditorRef = useRef<HTMLDivElement | null>(null);
   const caseReportRangeRef = useRef<Range | null>(null);
   const selectionRef = useRef<{ start: number; end: number } | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Load all data (project + current section + reviews)
   const loadData = async (options?: { preserveContent?: boolean }) => {
