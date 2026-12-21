@@ -4,6 +4,7 @@ import { successResponse } from "../../../shared/http/api-response";
 import type { AdminService } from "../application/admin.service";
 import { SubscriptionService } from "src/modules/subscription/application/subscription.service";
 import { JournalService } from "src/modules/journal/application/journal.service.js";
+import { journalSectionPresets } from "src/modules/journal/domain/journal-section-presets.js";
 import { AppError } from "src/shared/errors/app-error.js";
 
 export class AdminController {
@@ -93,6 +94,10 @@ export class AdminController {
     );
 
     response.status(StatusCodes.OK).json(successResponse(result));
+  }
+
+  public listJournalSectionPresets(_req: Request, res: Response): void {
+    res.status(StatusCodes.OK).json(successResponse(journalSectionPresets));
   }
 
   public async createJournal(req: Request, res: Response) {

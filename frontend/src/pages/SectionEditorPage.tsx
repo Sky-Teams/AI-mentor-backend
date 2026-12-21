@@ -126,6 +126,8 @@ export const SectionEditorPage = () => {
         JSON.stringify(content.media ?? []));
 
   const isMediaSection = sectionKey === "FIGURES AND TABLES";
+  const isCaseReportSection =
+    sectionKey === "CASE REPORTS" || sectionKey === "CASE REPORT";
 
   const mediaSection = allSections.find(
     (item) => item.key === "FIGURES AND TABLES",
@@ -200,7 +202,7 @@ export const SectionEditorPage = () => {
   };
 
   const syncCaseReportEditor = (value: SectionContent = content) => {
-    if (sectionKey !== "CASE REPORTS") return;
+    if (!isCaseReportSection) return;
     const editor = caseReportEditorRef.current;
     if (!editor) return;
     editor.innerHTML = renderCaseReportHtml(value);
@@ -245,7 +247,7 @@ export const SectionEditorPage = () => {
   };
 
   useEffect(() => {
-    if (sectionKey === "CASE REPORTS") {
+    if (isCaseReportSection) {
       syncCaseReportEditor();
     }
   }, [
@@ -454,7 +456,7 @@ export const SectionEditorPage = () => {
     // Replace figure placeholders with their labels
     for (const figure of mediaItems) {
       const figurePlaceholder = `{{figure:${figure.id}}}`;
-      if (sectionKey === "CASE REPORTS") {
+      if (isCaseReportSection) {
         text = text.split(figurePlaceholder).join(figure.label);
       }
 
@@ -675,7 +677,7 @@ export const SectionEditorPage = () => {
   ) => {
     if (!selection) return;
 
-    if (sectionKey === "CASE REPORTS") {
+    if (isCaseReportSection) {
       const editor = caseReportEditorRef.current;
       const storedRange = caseReportRangeRef.current;
       if (!editor || !storedRange) return;
@@ -749,7 +751,7 @@ export const SectionEditorPage = () => {
     );
     setFigureOpen(false);
     setSelection(null);
-    if (sectionKey === "CASE REPORTS") {
+    if (isCaseReportSection) {
       syncCaseReportEditor(updatedContent);
     }
 
@@ -880,7 +882,7 @@ export const SectionEditorPage = () => {
                 </div>
               ) : (
                 <>
-                  {sectionKey === "CASE REPORTS" ? (
+                  {isCaseReportSection ? (
                     <div
                       ref={caseReportEditorRef}
                       className="editor-area editor-area--rich"
@@ -970,7 +972,7 @@ export const SectionEditorPage = () => {
                   <div className="stack" style={{ marginTop: "0.75rem" }}>
                     {selection && (
                       <div className="button-row">
-                        {sectionKey === "CASE REPORTS" ? (
+                        {isCaseReportSection ? (
                           <button
                             className="secondary-button"
                             type="button"

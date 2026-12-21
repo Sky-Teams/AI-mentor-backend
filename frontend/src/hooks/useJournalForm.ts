@@ -16,15 +16,25 @@ import {
   type JournalFormState,
   type SectionDraft,
 } from "../utils/journalForm";
-import type { CreateJournalInput } from "../types/api";
+import type { CreateJournalInput, JournalSectionPreset } from "../types/api";
+import {
+  appendJournalSectionPresets,
+  keepJournalSectionPresets,
+} from "../utils/journalSectionPresets";
 
-export const useJournalForm = () => {
+export const useJournalForm = (includeSectionPresets = false) => {
   const [form, setForm] = useState<JournalFormState>(createEmptyJournalForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingSpecialties, setIsLoadingSpecialties] = useState(true);
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sectionPresets, setSectionPresets] = useState<JournalSectionPreset[]>(
+    [],
+  );
+  const [sectionPresetStatus, setSectionPresetStatus] = useState<
+    "loading" | "loaded" | "error"
+  >(includeSectionPresets ? "loading" : "loaded");
 
   useEffect(() => {
     const loadSpecialties = async () => {
@@ -44,6 +54,32 @@ export const useJournalForm = () => {
 
     loadSpecialties();
   }, []);
+
+  useEffect(() => {
+    if (!includeSectionPresets) return;
+    let active = true;
+
+    // Loads the defaults for a new journal draft.
+    const loadSectionPresets = async () => {
+      try {
+        const presets = await journalsApi.listSectionPresets();
+        if (!active) return;
+        setSectionPresets(presets);
+        setForm((current) => ({
+          ...current,
+          sections: appendJournalSectionPresets(current.sections, presets),
+        }));
+        setSectionPresetStatus("loaded");
+      } catch {
+        if (active) setSectionPresetStatus("error");
+      }
+    };
+
+    void loadSectionPresets();
+    return () => {
+      active = false;
+    };
+  }, [includeSectionPresets]);
 
   const totalChecklistCount = useMemo(
     () => countJournalChecklists(form.sections),
@@ -83,12 +119,18 @@ export const useJournalForm = () => {
   };
 
   const applyExtractedJournal = (journal: CreateJournalInput) => {
-    setForm(
-      mapCreateJournalInputToFormState({
-        ...journal,
-        specialtyId: journal.specialtyId || specialties[0]?.id || "",
-      }),
-    );
+    const imported = mapCreateJournalInputToFormState({
+      ...journal,
+      specialtyId: journal.specialtyId || specialties[0]?.id || "",
+    });
+    setForm((current) => ({
+      ...imported,
+      sections: keepJournalSectionPresets(
+        imported.sections,
+        current.sections,
+        sectionPresets,
+      ),
+    }));
     setMessage(`Loaded journal data for "${journal.name}".`);
     setError(null);
   }
@@ -137,9 +179,11 @@ export const useJournalForm = () => {
   };
 
   const resetForm = () => {
+    const emptyForm = createEmptyJournalForm();
     setForm({
-      ...createEmptyJournalForm(),
+      ...emptyForm,
       specialtyId: specialties[0]?.id || "",
+      sections: appendJournalSectionPresets(emptyForm.sections, sectionPresets),
     });
   };
 
@@ -195,6 +239,7 @@ export const useJournalForm = () => {
     message,
     removeChecklist,
     removeSection,
+    sectionPresetStatus,
     submitJournal,
     specialties,
     totalChecklistCount,

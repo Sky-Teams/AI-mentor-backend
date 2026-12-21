@@ -498,8 +498,22 @@ export const ELSEVIER_SCARE_JOURNAL: CreateJournalInput = {
       ],
     },
     {
-      title: "Clinical Images and Videos",
+      key: "FIGURES AND TABLES",
+      title: "Figures and Tables",
       sectionOrder: 19,
+      isOptional: true,
+      maxWords: 166,
+      sectionPrompt: "Include relevant figures and tables with clear captions.",
+      checklists: [
+        {
+          title: null,
+          items: ["Number figures and tables", "Include captions or legends"],
+        },
+      ],
+    },
+    {
+      title: "Clinical Images and Videos",
+      sectionOrder: 20,
       isOptional: true,
       maxWords: 166,
       sectionPrompt:
@@ -519,7 +533,7 @@ export const ELSEVIER_SCARE_JOURNAL: CreateJournalInput = {
     },
     {
       title: "References",
-      sectionOrder: 20,
+      sectionOrder: 21,
       isOptional: false,
       maxWords: 166,
       sectionPrompt:
@@ -531,6 +545,25 @@ export const ELSEVIER_SCARE_JOURNAL: CreateJournalInput = {
             "Include all cited studies",
             "Use consistent citation style (Vancouver/MLA/APA)",
             "Avoid uncited references",
+          ],
+        },
+      ],
+    },
+    {
+      key: "CASE REPORTS",
+      title: "Case Reports",
+      sectionOrder: 22,
+      isOptional: true,
+      maxWords: 166,
+      sectionPrompt:
+        "Describe the clinical case, including the patient history, findings, treatment, and outcome. Reference relevant figures to support the case description.",
+      checklists: [
+        {
+          title: null,
+          items: [
+            "Summarize the patient history and clinical findings",
+            "Describe the treatment and outcome",
+            "Reference relevant figures in the text",
           ],
         },
       ],

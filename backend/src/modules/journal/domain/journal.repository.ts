@@ -5,6 +5,7 @@ export interface SectionChecklistsGroup {
 }
 
 export interface JournalSectionDefinition {
+  key?: string;
   title: string;
   sectionOrder: number;
   isOptional: boolean;

@@ -25,7 +25,6 @@ const envSchema = z.object({
   AI_TIMEOUT_MS: z.coerce.number().default(45000),
   AI_REVIEW_TEMPERATURE: z.coerce.number().min(0).max(1).default(0.2),
   AI_PARAPHRASE_TEMPERATURE: z.coerce.number().min(0).max(1).default(0.4),
-  APP_REVIEW_CREDIT_COST: z.coerce.number().int().positive().default(25),
   APP_PARAPHRASE_CREDIT_COST: z.coerce.number().int().positive().default(10),
   SUBSCRIPTION_EXPIRE_SCHEDULE_TIME: z.string().default("0 * * * *"),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),

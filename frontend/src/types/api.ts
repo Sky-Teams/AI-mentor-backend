@@ -329,6 +329,7 @@ export interface CreateJournalInput {
   guidelinePack: string;
   specialtyId: string;
   sections: Array<{
+    key?: string;
     title: string;
     sectionOrder: number;
     isOptional?: boolean;
@@ -351,6 +352,10 @@ export interface CreateJournalInput {
     }>;
   }>;
 }
+
+export type JournalSectionPreset = Required<
+  Omit<CreateJournalInput["sections"][number], "sectionOrder" | "subsections">
+>;
 
 export interface Journal extends CreateJournalInput {
   id: string;

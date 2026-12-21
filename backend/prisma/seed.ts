@@ -441,7 +441,7 @@ async function main() {
     const createdSection = await prisma.journalSectionTemplate.create({
       data: {
         journalId: journal.id,
-        key: section.title.toUpperCase(),
+        key: section.key ?? section.title.toUpperCase(),
         title: section.title,
         sectionOrder: section.sectionOrder,
         isOptional: section.isOptional,
