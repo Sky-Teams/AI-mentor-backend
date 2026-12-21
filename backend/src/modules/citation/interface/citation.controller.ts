@@ -33,4 +33,20 @@ export class CitationController {
 
     response.status(StatusCodes.OK).json(successResponse(result));
   }
+
+  public async updateCitationStyle(
+    request: Request,
+    response: Response,
+  ): Promise<void> {
+    const { projectId } = request.params as { projectId: string };
+    const { style } = request.body as { style: ReferenceStyle };
+
+    const result = await this.citationFormatterService.updateCitationStyle(
+      projectId,
+      request.auth?.userId!,
+      style,
+    );
+
+    response.status(StatusCodes.OK).json(successResponse(result));
+  }
 }

@@ -18,6 +18,11 @@ import {
   ReferenceItem,
 } from "../components/InlineCitationModal";
 import { FigureModal } from "../components/FigureModal";
+import {
+  createCitationProjection,
+  rawToShown,
+  shownToRaw,
+} from "../services/api/citation";
 
 export const countWords = (text: string) => {
   const trimmed = text.trim();
@@ -52,6 +57,7 @@ export const SectionEditorPage = () => {
   const [style, setNewStyle] = useState<ReferenceStyle>("APA");
   const caseReportEditorRef = useRef<HTMLDivElement | null>(null);
   const caseReportRangeRef = useRef<Range | null>(null);
+  const selectionRef = useRef<{ start: number; end: number } | null>(null);
 
   // Load all data (project + current section + reviews)
   const loadData = async (options?: { preserveContent?: boolean }) => {
@@ -439,28 +445,11 @@ export const SectionEditorPage = () => {
     }
   };
 
-  // citations are stored as {{cite:refId}} markers in content.text,
-  // and swapped for the real formatted text only when shown to the user
   const getShownText = () => {
     let text = content.text;
     const items = content.references?.items || [];
 
     let index = 1;
-
-    for (const item of items) {
-      const placeholder = `{{cite:${getItemReferenceId(item)}}}`;
-
-      if (
-        content.references?.style === "CHICAGO_FULL_NOTE" ||
-        content.references?.style === "OSCOLA"
-      ) {
-        const number = toSuperscript(index);
-        text = text.split(placeholder).join(number);
-        index++;
-      } else {
-        text = text.split(placeholder).join(item.formattedText);
-      }
-    }
 
     // Replace figure placeholders with their labels
     for (const figure of mediaItems) {
@@ -514,23 +503,57 @@ export const SectionEditorPage = () => {
     return text;
   };
 
+  const projection = useMemo(
+    () =>
+      createCitationProjection(
+        content.text || "",
+        content.references?.items || [],
+        style,
+      ),
+    [content.text, content.references?.items, style, mediaItems, sectionKey],
+  );
+
+  const getRawSelection = () => {
+    const current = selectionRef.current;
+
+    if (!current) return null;
+
+    return {
+      start: shownToRaw(current.start, projection, "start"),
+      end: shownToRaw(current.end, projection, "end"),
+    };
+  };
+
   const insertCitation = async (
     citation: { formattedText?: string; footnote?: string },
     reference: Reference,
   ) => {
-    if (!selection) return;
+    const currentSelection = selectionRef.current;
+
+    if (!currentSelection || currentSelection.start === currentSelection.end) {
+      setError("Please select text before inserting a citation.");
+      return;
+    }
+
+    const rawStart = shownToRaw(currentSelection.start, projection, "start");
+
+    const rawEnd = shownToRaw(currentSelection.end, projection, "end");
+
+    if (rawStart >= rawEnd) {
+      setError("Please select valid text before inserting a citation.");
+      return;
+    }
 
     const alreadyUsed = projectReferences.some(
       (r) => getItemReferenceId(r) === reference.id,
     );
-    if (!alreadyUsed && referenceSection) {
-      await addProjectReference({ reference, type: "JOURNAL" });
-    }
 
     const items = content.references?.items || [];
+
     const alreadyInSection = items.some(
       (r) => getItemReferenceId(r) === reference.id,
     );
+
     const updatedItems = alreadyInSection
       ? items
       : [
@@ -542,40 +565,46 @@ export const SectionEditorPage = () => {
           },
         ];
 
-    const shown = getShownText();
-    const citationText =
-      style === "OSCOLA" || style === "CHICAGO_FULL_NOTE"
-        ? `{{cite:${reference.id}}}`
-        : citation.formattedText;
+    const citationMarker = `{{cite:${reference.id}}}`;
+    const rawText = content.text || "";
 
-    const newShown =
-      shown.slice(0, selection.end) +
-      " " +
-      citationText +
-      shown.slice(selection.end);
+    const separator =
+      rawEnd > 0 && !/\s$/.test(rawText.slice(0, rawEnd)) ? " " : "";
 
-    const newText = getRawText(newShown, updatedItems);
-    // Insert citation text into the current section and store the reference
+    const newText =
+      rawText.slice(0, rawEnd) +
+      separator +
+      citationMarker +
+      rawText.slice(rawEnd);
+
     const updatedContent: SectionContent = {
       ...content,
       text: newText,
       references: {
+        ...content.references,
         style,
         items: updatedItems,
       },
     };
 
     setContent(updatedContent);
+
     setAllSections((prev) =>
       prev.map((s) =>
         s.key === sectionKey ? { ...s, content: updatedContent } : s,
       ),
     );
+
+    selectionRef.current = null;
     setSelection(null);
 
-    // save the updated section to the database
     try {
       setError("");
+
+      if (!alreadyUsed && referenceSection) {
+        await addProjectReference({ reference, type: "JOURNAL" });
+      }
+
       const saved = await projectsApi.updateSection(projectId, sectionKey, {
         content: updatedContent,
         changeSummary: "Added inline citation",
@@ -590,121 +619,55 @@ export const SectionEditorPage = () => {
     }
   };
 
-  const updateCitationStyle = async (style: ReferenceStyle) => {
-    const updatedSections = [];
-    for (const section of allSections) {
-      const sourceContent =
-        section.key === sectionKey ? content : section.content;
+  const handleStyleChange = async (newStyle: ReferenceStyle) => {
+    try {
+      // 1. Preserve selection before changing the style.
+      const rawSelection = getRawSelection();
 
-      if (
-        !section.content.references?.items?.length ||
-        section.key === "REFERENCES"
-      ) {
-        updatedSections.push({
-          ...section,
-          content: {
-            ...sourceContent,
-            references: {
-              ...sourceContent.references,
-              style,
-              item: [],
-            },
-          },
-        });
-        continue;
-      }
+      // 2. Save current content.
+      await projectsApi.updateSection(projectId, sectionKey, {
+        content,
+      });
 
-      const items = section.content.references.items.filter(
-        (
-          item,
-        ): item is Extract<
-          ReferenceItem,
-          { referenceId: string; formattedText?: string; footnote?: string }
-        > => "referenceId" in item,
+      // 3. Update citation style on the server.
+      const updatedSections = await referenceApi.updateCitationStyle(
+        projectId,
+        newStyle,
       );
 
-      let sectionReferences: {
-        reference: Reference;
-        referenceIndex: number;
-      }[] = [];
+      setAllSections(updatedSections);
 
-      for (const item of items) {
-        const reference = projectReferences.find(
-          (reference) => reference.reference.id === item.referenceId,
-        );
+      // 4. Get updated current section.
+      const currentSection = updatedSections.find(
+        (section: any) => section.key === sectionKey,
+      );
 
-        if (!reference) continue;
-        const index =
-          projectReferences.findIndex(
-            (reference) => reference.reference.id === item.referenceId,
-          ) + 1;
+      if (!currentSection) return;
 
-        sectionReferences.push({
-          reference: reference.reference,
-          referenceIndex: index,
-        });
-      }
+      // 5. Build projection using the new style.
+      const nextProjection = createCitationProjection(
+        currentSection.content.text || "",
+        currentSection.content.references?.items || [],
+        newStyle,
+      );
 
-      if (!sectionReferences.length) {
-        updatedSections.push(section);
-        continue;
-      }
+      // 6. Restore selection using raw positions.
+      const nextSelection = rawSelection
+        ? {
+            start: rawToShown(rawSelection.start, nextProjection, "start"),
+            end: rawToShown(rawSelection.end, nextProjection, "end"),
+          }
+        : null;
 
-      const formattedCitations = await referenceApi.formatInlineCitation({
-        references: sectionReferences,
-        style,
-      });
+      // 7. Update React state.
+      setContent(currentSection.content);
+      setNewStyle(newStyle);
 
-      const updatedItems = items.map((item) => {
-        const formatted = formattedCitations.find(
-          (citation) => citation.referenceId === item.referenceId,
-        );
-
-        return {
-          ...item,
-          formattedText: formatted?.formattedText ?? item.formattedText,
-          footnote: formatted?.footnote ?? item.footnote,
-        };
-      });
-
-      const updatedContent: SectionContent = {
-        ...sourceContent,
-        references: {
-          ...sourceContent.references,
-          style,
-          items: updatedItems,
-        },
-      };
-
-      await projectsApi.updateSection(projectId, section.key, {
-        content: updatedContent,
-      });
-
-      updatedSections.push({ ...section, content: updatedContent });
+      selectionRef.current = nextSelection;
+      setSelection(nextSelection);
+    } catch (error: any) {
+      setError(error.message || "Failed to update citation style.");
     }
-
-    setAllSections(updatedSections);
-
-    const currentSection = updatedSections.find(
-      (section) => section.key === sectionKey,
-    );
-    if (currentSection) setContent(currentSection.content);
-  };
-
-  const handleStyleChange = async (newStyle: ReferenceStyle) => {
-    const references = projectReferences.filter(
-      (ref): ref is CreateReferenceInput & { formattedText: string } =>
-        "reference" in ref && "type" in ref,
-    );
-
-    await saveReferences(
-      references.map(({ formattedText, ...item }) => item),
-      newStyle,
-    );
-
-    await updateCitationStyle(newStyle);
-
-    setNewStyle(newStyle);
   };
 
   const insertFigure = async (
@@ -977,12 +940,30 @@ export const SectionEditorPage = () => {
                         }));
                       }}
                       onSelect={(event) => {
-                        const { selectionStart: start, selectionEnd: end } =
-                          event.currentTarget;
-                        setSelection(start !== end ? { start, end } : null);
+                        const textarea = event.currentTarget;
+                        const { selectionStart, selectionEnd, value } =
+                          textarea;
+
+                        if (selectionStart === selectionEnd) {
+                          selectionRef.current = null;
+                          setSelection(null);
+                          return;
+                        }
+
+                        selectionRef.current = {
+                          start: selectionStart,
+                          end: selectionEnd,
+                        };
+
+                        setSelection({
+                          start: selectionStart,
+                          end: selectionEnd,
+                        });
+
+                        setError("");
                       }}
                       rows={10}
-                      value={getShownText()}
+                      value={projection.text}
                     />
                   )}
 
